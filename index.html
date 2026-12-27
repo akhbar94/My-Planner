@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#6558e8">
 <meta name="description" content="A personal planner with calendar, daily templates, and monthly and yearly checklists.">
 <link rel="manifest" href="manifest.webmanifest">
-<link rel="apple-touch-icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default"><title>My Life Planner 2.1</title>
 <style>
@@ -100,7 +100,7 @@ function renderDaily(){
  $('dailyPct').textContent=p+'%';$('dailyBar').style.width=p+'%';
  let root=$('dailyTasks');root.innerHTML='';
  if(!tasks.length)root.innerHTML='<div class="empty">No tasks yet. Choose a template or add your first task.</div>';
- tasks.forEach((t,i)=>{
+ tasks.map((t,i)=>({t,i})).sort((a,b)=>Number(!!a.t.done)-Number(!!b.t.done)||a.i-b.i).forEach(({t,i})=>{
   if(!Array.isArray(t.subtasks))t.subtasks=[];
   let row=document.createElement('div');row.className='task'+(t.done?' done':'')+(t.expanded?' expanded':'');
   let main=document.createElement('div');main.className='task-main';
@@ -116,7 +116,7 @@ function renderDaily(){
   if(subCount){let progress=document.createElement('div');progress.className='subtask-progress';progress.textContent=`${subDone} of ${subCount} details completed`;details.append(progress)}
   let subList=document.createElement('div');subList.className='subtask-list';
   if(!subCount){let empty=document.createElement('div');empty.className='subtask-empty';empty.textContent='No details yet. Add smaller steps below.';subList.append(empty)}
-  t.subtasks.forEach((s,j)=>{
+  t.subtasks.map((s,j)=>({s,j})).sort((a,b)=>Number(!!a.s.done)-Number(!!b.s.done)||a.j-b.j).forEach(({s,j})=>{
    let sub=document.createElement('label');sub.className='subtask'+(s.done?' done':'');
    let scb=document.createElement('input');scb.type='checkbox';scb.checked=!!s.done;
    scb.onchange=()=>{s.done=scb.checked;t.done=t.subtasks.length>0&&t.subtasks.every(x=>x.done);save();if(scb.checked)toast('Step completed ✨');renderAll()};
@@ -134,7 +134,7 @@ function renderDaily(){
  });
 }
 function apply(name){if(!name)return;data.days[key(selected)]={template:name,tasks:templates[name].map(item=>typeof item==='string'?({id:uid(),text:item,done:false,subtasks:[]}):({id:uid(),text:item.text,done:false,expanded:true,subtasks:(item.subtasks||[]).map(text=>({id:uid(),text,done:false}))}))};save();renderAll()}
-function renderPeriod(type){let isM=type==='m',period=isM?monthKey(monthView):String(yearView),items=isM?data.monthly:data.yearly,checks=isM?data.mdone:data.ydone,root=$(isM?'monthItems':'yearItems'),done=items.filter((x,i)=>checks[period]?.[i]).length,p=items.length?Math.round(done/items.length*100):0;$(isM?'monthCount':'yearCount').textContent=`${done} of ${items.length} completed`;$((isM?'monthPct':'yearPct')).textContent=p+'%';$(isM?'monthBar':'yearBar').style.width=p+'%';root.innerHTML='';if(!items.length)root.innerHTML='<div class="empty">No checklist items yet. Add one below.</div>';items.forEach((text,i)=>{let row=document.createElement('label');row.className='period-item'+(checks[period]?.[i]?' done':'');let cb=document.createElement('input');cb.type='checkbox';cb.checked=!!checks[period]?.[i];cb.onchange=()=>{checks[period]??={};checks[period][i]=cb.checked;save();renderPeriod(type)};let span=document.createElement('span');span.textContent=text;let del=document.createElement('button');del.type='button';del.className='remove';del.textContent='×';del.onclick=e=>{e.preventDefault();items.splice(i,1);Object.keys(checks).forEach(k=>{let old=checks[k]||{},next={};Object.keys(old).map(Number).filter(n=>n!==i).forEach(n=>next[n>i?n-1:n]=old[n]);checks[k]=next});save();renderPeriod(type)};row.append(cb,span,del);root.append(row)})}
+function renderPeriod(type){let isM=type==='m',period=isM?monthKey(monthView):String(yearView),items=isM?data.monthly:data.yearly,checks=isM?data.mdone:data.ydone,root=$(isM?'monthItems':'yearItems'),done=items.filter((x,i)=>checks[period]?.[i]).length,p=items.length?Math.round(done/items.length*100):0;$(isM?'monthCount':'yearCount').textContent=`${done} of ${items.length} completed`;$((isM?'monthPct':'yearPct')).textContent=p+'%';$(isM?'monthBar':'yearBar').style.width=p+'%';root.innerHTML='';if(!items.length)root.innerHTML='<div class="empty">No checklist items yet. Add one below.</div>';items.map((text,i)=>({text,i})).sort((a,b)=>Number(!!checks[period]?.[a.i])-Number(!!checks[period]?.[b.i])||a.i-b.i).forEach(({text,i})=>{let row=document.createElement('label');row.className='period-item'+(checks[period]?.[i]?' done':'');let cb=document.createElement('input');cb.type='checkbox';cb.checked=!!checks[period]?.[i];cb.onchange=()=>{checks[period]??={};checks[period][i]=cb.checked;save();renderPeriod(type)};let span=document.createElement('span');span.textContent=text;let del=document.createElement('button');del.type='button';del.className='remove';del.textContent='×';del.onclick=e=>{e.preventDefault();items.splice(i,1);Object.keys(checks).forEach(k=>{let old=checks[k]||{},next={};Object.keys(old).map(Number).filter(n=>n!==i).forEach(n=>next[n>i?n-1:n]=old[n]);checks[k]=next});save();renderPeriod(type)};row.append(cb,span,del);root.append(row)})}
 function fillPickers(){let mp=$('monthPicker');mp.innerHTML='';for(let i=-24;i<=24;i++){let d=new Date(now.getFullYear(),now.getMonth()+i,1),o=document.createElement('option');o.value=monthKey(d);o.textContent=d.toLocaleDateString(undefined,{month:'long',year:'numeric'});mp.append(o)}mp.value=monthKey(monthView);let yp=$('yearPicker');yp.innerHTML='';for(let y=now.getFullYear()-5;y<=now.getFullYear()+10;y++){let o=document.createElement('option');o.value=y;o.textContent=y;yp.append(o)}yp.value=yearView}
 function renderAll(){renderCal();renderDaily();renderPeriod('m');renderPeriod('y')}
 $('prevMonth').onclick=()=>{calMonth.setMonth(calMonth.getMonth()-1);renderCal()};$('nextMonth').onclick=()=>{calMonth.setMonth(calMonth.getMonth()+1);renderCal()};$('goToday').onclick=()=>{selected=new Date(now.getFullYear(),now.getMonth(),now.getDate());calMonth=new Date(now.getFullYear(),now.getMonth(),1);renderAll()};
